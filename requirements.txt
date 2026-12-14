@@ -17,7 +17,7 @@ attrs==26.1.0
     # via
     #   jsonschema
     #   referencing
-certifi==2026.10.23
+certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
@@ -25,7 +25,7 @@ cffi==2.1.1
     # via cryptography
 click==8.5.1
     # via uvicorn
-cryptography==50.0.2
+cryptography==51.0.1
     # via
     #   joserfc
     #   pyjwt
@@ -36,15 +36,15 @@ h11==0.16.0
     #   uvicorn
 httpcore==1.0.9
     # via httpx
-httpcore2==2.16.2
+httpcore2==2.18.1
     # via httpx2
 httptools==0.9.0
     # via -r /r.in
-httpx==0.28.1
+httpx==0.29.0
     # via -r /r.in
-httpx2==2.16.2
+httpx2==2.18.1
     # via mcp
-idna==3.20
+idna==3.22
     # via
     #   anyio
     #   httpx
@@ -61,21 +61,21 @@ mcp==2.3.0
     # via -r /r.in
 mcp-types==2.3.0
     # via mcp
-opentelemetry-api==1.45.2
+opentelemetry-api==1.46.1
     # via mcp
-passlib==1.7.4
+passlib==1.9.6
     # via -r /r.in
 pycparser==3.12
     # via cffi
-pydantic==2.14.3
+pydantic==2.14.4
     # via
     #   -r /r.in
     #   mcp
     #   mcp-types
     #   pydantic-settings
-pydantic-core==2.50.4
+pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via -r /r.in
 pyjwt==2.15.1
     # via mcp
@@ -85,7 +85,7 @@ python-dotenv==1.2.4
     # via pydantic-settings
 python-multipart==0.0.34
     # via mcp
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via -r /r.in
 referencing==0.37.0
     # via
@@ -97,7 +97,7 @@ rpds-py==2026.9.1
     #   referencing
 ruamel-yaml==0.19.1
     # via -r /r.in
-sse-starlette==3.7.0
+sse-starlette==3.8.0
     # via mcp
 starlette==1.10.0
     # via
@@ -121,9 +121,9 @@ typing-inspection==0.4.5
     #   mcp
     #   pydantic
     #   pydantic-settings
-uvicorn==0.54.0
+uvicorn==0.57.0
     # via
     #   -r /r.in
     #   mcp
-uvloop==0.23.0
+uvloop==0.24.0
     # via -r /r.in
