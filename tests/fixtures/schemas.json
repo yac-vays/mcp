@@ -44,6 +44,10 @@
       },
       "pw": {
        "type": "string"
+      },
+      "login": {
+       "title": "Login",
+       "not": {}
       }
      },
      "additionalProperties": false,
@@ -151,6 +155,16 @@
           "scope": "#/properties/pw",
           "options": {
            "renderer": "password"
+          }
+         },
+         {
+          "type": "Control",
+          "scope": "#/properties/login",
+          "options": {
+           "renderer": "template_text",
+           "renderer_options": {
+            "template": "{name}@{/owner}"
+           }
           }
          }
         ]

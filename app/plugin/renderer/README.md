@@ -2,9 +2,10 @@
 
 A renderer plugin teaches the MCP server what a VAYS renderer *does to the
 stored value*, so agents get the same result as VAYS users. Only renderers
-that compute or transform the value need a plugin (generate, hash, encrypt).
-Purely presentational renderers (`ssh_key`, `limit_bar`, `template_text`, ...)
-need none: values of fields without a plugin are taken verbatim.
+that compute or transform the value need a plugin (generate, hash, encrypt),
+or that show agents text derived from the data (`template_text`). Purely
+presentational renderers (`ssh_key`, `limit_bar`, ...) need none: values of
+fields without a plugin are taken verbatim.
 
 The file stem is the `vays_options.renderer` name the plugin handles
 (`age_secret.py` handles `renderer: age_secret`). All python files are
@@ -23,6 +24,7 @@ Module-level names (only `prepare` is required):
 |---|---|
 | `prepare(ctx) -> Keep() \| Set(value, report={}) \| Unset() \| Error(message)` | Decide the value to store for one field. May be `async`. Exceptions are turned into an `Error`. `Set.report` is shown to the agent and must never contain a secret unless `ctx.reveal_secrets` is true. |
 | `describe(options, schema) -> str` | Short note for the agent (shown with the schema), e.g. how to request a new value. |
+| `derive(options, data, loc) -> {"text": str, "unresolved"?: [str]} \| None` | The text VAYS shows at `loc` for `data`, listed per location as `derived` in the results of read_entity, validate, create and edit. |
 | `ACCEPTS_SECRET = True` | The field may receive a cleartext via the tool's `secrets` argument (`ctx.secret`). Others reject `secrets`. |
 | `TEST_VECTORS` | List of `(ctx_kwargs, check)`: the test suite builds a `RendererContext` from the kwargs (plus defaults), runs `prepare` and asserts `check(result)` is true. Runs for every loaded plugin. |
 

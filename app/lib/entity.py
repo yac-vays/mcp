@@ -38,6 +38,7 @@ class Prepared:
     reports: list[dict] = field(default_factory=list)
     defaults: list[str] = field(default_factory=list)
     usages: list[dict] = field(default_factory=list)
+    schemas: dict = field(default_factory=dict)
 
 
 def check_name(name: str, what: str = "name") -> None:
@@ -131,8 +132,13 @@ def edit_token(client: Yac, type_name: str, name: str, yaml_text: str) -> str:
     return envelope.seal("base", data, ttl=EDIT_TOKEN_TTL)
 
 
-async def read_entity(client: Yac, type_name: str, name: str) -> dict:
-    yaml_text = await client.entity_yaml(type_name, name)
+def _derived(schemas: dict, yaml_text: str) -> dict:
+    data = yamllib.plain(yamllib.load(yaml_text))
+    found = renderers.derive(schemas["ui_schema"], schemas["json_schema"], data)
+    return {"derived": found} if found else {}
+
+
+async def _display_result(client: Yac, type_name: str, name: str, yaml_text: str) -> dict:
     # Like VAYS' edit mode: the schema of an edit (with what the user may not
     # change, `yac_perms` / `yac_editable`) and the usage of the limits, which
     # YAC only measures for the operations they apply to (not for a read). A
@@ -143,10 +149,17 @@ async def read_entity(client: Yac, type_name: str, name: str) -> dict:
     )
     if "edt" not in result.get("perms", []):
         result = await client.validate({"operation": "read", "type": type_name, "name": name})
+    return result
+
+
+async def read_entity(client: Yac, type_name: str, name: str) -> dict:
+    yaml_text = await client.entity_yaml(type_name, name)
+    result = await _display_result(client, type_name, name, yaml_text)
     return {
         "yaml": yaml_text,
         "perms": result.get("perms", []),
         **_schema_view(result["schemas"]),
+        **_derived(result["schemas"], yaml_text),
         "usages": result.get("usages", []),
         "edit_token": edit_token(client, type_name, name, yaml_text),
     }
@@ -251,6 +264,7 @@ async def prepare(  # pylint: disable=too-many-locals
         reports=state.reports,
         defaults=list(filled),
         usages=result.get("usages", []),
+        schemas=result["schemas"],
     )
 
 
@@ -306,6 +320,7 @@ async def validate(
         "would_generate": _dry_run_reports(prepared.reports),
         "defaults_applied": prepared.defaults,
         "usages": prepared.usages,
+        **_derived(prepared.schemas, prepared.yaml),
     }
 
 
@@ -394,13 +409,27 @@ async def create(
             raise InputError(f"{error} - {name} exists with other data: read it") from error
         _lost_answer_committed(client, error, run)
         diff = {"name": name, "patch": ""}
+    created = diff.get("name", name)
     return {
         "committed": True,
-        "name": diff.get("name", name),
+        "name": created,
         "patch": diff.get("patch", ""),
         "generated": prepared.reports,
         "defaults_applied": prepared.defaults,
+        **await _derived_created(client, type_name, created, prepared),
     }
+
+
+async def _derived_created(client: Yac, type_name: str, name: str, prepared: Prepared) -> dict:
+    """The derived texts of a new entity, rendered for its final (maybe generated) name."""
+    if not renderers.derived_controls(prepared.schemas["ui_schema"]):
+        return {}
+    try:
+        result = await _display_result(client, type_name, name, prepared.yaml)
+    except UpstreamError as error:
+        client.warnings.append(f"The derived texts could not be read ({error}): use read_entity")
+        return {}
+    return _derived(result["schemas"], prepared.yaml)
 
 
 async def edit(  # pylint: disable=too-many-locals
@@ -459,6 +488,7 @@ async def edit(  # pylint: disable=too-many-locals
         "patch": diff.get("patch", ""),
         "generated": prepared.reports,
         "defaults_applied": prepared.defaults,
+        **_derived(prepared.schemas, prepared.yaml),
     }
 
 

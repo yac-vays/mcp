@@ -78,6 +78,28 @@ def describe(ui_schema: Any, json_schema: Any) -> list[dict]:
     return notes
 
 
+def derived_controls(ui_schema: Any) -> list[tuple[schema.Control, Any]]:
+    return [(c, m) for c, m in plugin_controls(ui_schema) if hasattr(m, "derive")]
+
+
+def derive(ui_schema: Any, json_schema: Any, data: Any) -> list[dict]:
+    """The texts VAYS shows for fields derived from the data, per location."""
+    found = []
+    for control, module in derived_controls(ui_schema):
+        options = control.options.get("renderer_options") or {}
+        title = schema.node(json_schema, control.pattern).get("title")
+        for tokens in locs.expand(data, list(control.pattern)):
+            loc = locs.build(tokens)
+            try:
+                result = module.derive(options, data, loc)
+            except Exception:  # pylint: disable=broad-exception-caught
+                logger.exception(f"Renderer plugin {control.options['renderer']} failed at {loc}")
+                continue
+            if result is not None:
+                found.append({"loc": loc, **({"title": title} if title else {}), **result})
+    return found
+
+
 async def _prepare(module: Any, ctx: RendererContext):
     try:
         result = module.prepare(ctx)

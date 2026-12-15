@@ -85,3 +85,36 @@ def test_describe_notes():
     assert notes["#/users/*/pw"]["renderer"] == "password"
     assert "windows" in notes["#/net/os"]["note"]
     assert "#/owner" not in notes
+
+
+def test_template_text_derive():
+    from app.plugin.renderer import template_text  # pylint: disable=import-outside-toplevel
+
+    data = {"bucket": "b1", "n": 2.0, "on": True,
+            "users": [{"base": "x", "perm": "read", "legacy": ""}, {"base": "y", "legacy": "old"}]}
+    options = {"template": ["{legacy}", "{/bucket}-{base}-{perm}"]}
+    assert template_text.derive(options, data, "#/users/0/key") == {"text": "b1-x-read"}
+    assert template_text.derive(options, data, "#/users/1/key") == {"text": "old"}
+    options = {"template": "{../../bucket}/{ ../0/base }/{/n}/{/on}/{/users}/{..}"}
+    assert template_text.derive(options, data, "#/users/1/key") == {
+        "text": "b1/x/2/true/{/users}/{..}", "unresolved": ["{/users}", "{..}"]
+    }
+    assert template_text.derive({}, data, "#/key") is None
+
+
+def test_derive_and_notes_for_template_text():
+    data = {"owner": "alice", "users": [{"name": "bob"}, {"pw": "x"}]}
+    assert renderers.derive(UI, JS, data) == [
+        {"loc": "#/users/0/login", "title": "Login", "text": "bob@alice"},
+        {"loc": "#/users/1/login", "title": "Login", "text": "{name}@alice",
+         "unresolved": ["{name}"]},
+    ]
+    note = {n["loc"]: n for n in renderers.describe(UI, JS)}["#/users/*/login"]["note"]
+    assert "derived" in note and '"{name}@{/owner}"' in note
+
+
+async def test_template_text_rejects_a_value():
+    doc, state = await _run("create", "owner: a\nusers:\n  - name: x\n    login: x@a\n",
+                            secrets={"#/users/0/pw": "p"})
+    assert [e["loc"] for e in state.errors] == ["#/users/0/login"]
+    assert doc["users"][0]["login"] == "x@a"

@@ -42,3 +42,8 @@ schema:
         properties:
           name: {type: string}
           pw: {type: string, vays_options: {renderer: password}}
+          login:
+            title: Login
+            yac_optional: true
+            not: {}
+            vays_options: {renderer: template_text, renderer_options: {template: "{name}@{/owner}"}}

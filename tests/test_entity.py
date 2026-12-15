@@ -58,6 +58,7 @@ async def test_read_entity(fake, client):
     assert "vays" not in json.dumps(result["json_schema"])
     assert {n["loc"] for n in result["field_notes"]} >= {"#/secret", "#/users/*/pw"}
     assert result["edit_token"].count(".") == 4
+    assert result["derived"] == [{"loc": "#/users/0/login", "title": "Login", "text": "bob@alice"}]
 
 
 async def test_new_entity_seed(fake, client):
@@ -83,6 +84,8 @@ async def test_create_full_flow(fake, client):
     assert {r["loc"] for r in result["generated"]} == {
         "#/secret", "#/machine_id", "#/net/token", "#/users/0/pw"
     }
+    assert result["derived"] == [{"loc": "#/users/0/login", "title": "Login", "text": "dave@carol"}]
+    assert json.loads(fake.requests[-1].content)["operation"] == "edit"
 
 
 async def test_create_without_name(fake, client):
@@ -105,6 +108,17 @@ async def test_validate_dry_run_hides_values(fake, client):
     )
     assert result["valid"], result
     assert all("value" not in r for r in result["would_generate"])
+    assert "derived" not in result
+
+
+async def test_validate_and_edit_report_derived(fake, client):
+    text = "owner: x\nusers:\n  - name: y\n"
+    result = await entity.validate(
+        client, "host", "create", "web09", text, None, None, {"#/users/0/pw": "p"}
+    )
+    assert result["derived"] == [{"loc": "#/users/0/login", "title": "Login", "text": "y@x"}]
+    result = await entity.edit(client, "host", "web01", None, {"owner": "erin"}, None, None, "", [])
+    assert result["derived"][0]["text"] == "bob@erin"
 
 
 async def test_edit_with_data_patch_and_token(fake, client):
